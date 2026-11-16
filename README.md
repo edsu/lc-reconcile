@@ -51,9 +51,11 @@ daily sync takes about half an hour, and the other schemes far less. The
 service can do this itself with `serve --sync-every HOURS`, and goes on
 answering queries while it does.
 
-An index more than 30 days behind isn't synced (`--max-age` raises the
-limit). The quickest way to catch up is to `fetch-index` again, since the
-published index is refreshed each week, and then `sync`.
+If you haven't synced for a while, run `fetch-index` again: it always
+downloads the latest weekly index, replacing yours, and a `sync` after it
+has at most a week to catch up on. That's usually quicker than syncing
+more than a couple of weeks of names, and an index more than 30 days
+behind isn't synced at all (`--max-age` raises the limit).
 
 `--max-minutes` stops a sync after that long, keeping what it applied, and
 `--verbose` (`-v`) reports each feed page and record.
