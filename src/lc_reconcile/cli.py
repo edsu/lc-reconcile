@@ -12,6 +12,8 @@ from collections.abc import Sequence
 from datetime import timedelta
 from pathlib import Path
 
+from tqdm import tqdm
+
 from lc_reconcile._net import Client, FetchError
 from lc_reconcile.build import SCHEMES, Source, build, default_sources
 from lc_reconcile.match import TYPES, Query, Reconciler
@@ -341,19 +343,31 @@ def _status(args: argparse.Namespace) -> int:
 
 def _fetch_index(args: argparse.Namespace) -> int:
     manifest = args.manifest or default_manifest_url()
+    print(f"fetching {manifest}", file=sys.stderr)
+    units = {"unit": "B", "unit_scale": True, "unit_divisor": 1000}
+    # A bar on a terminal; elsewhere, as in Docker's logs, where a bar's
+    # redrawing would run together, a line every few seconds.
+    tty = sys.stderr.isatty()
+    bar = tqdm(file=sys.stderr, disable=not tty, **units)
+    started = time.monotonic()
     last = [0.0]
 
     def progress(done: int, total: int) -> None:
+        if tty:
+            bar.total = total
+            bar.update(done - bar.n)
+            return
         now = time.monotonic()
         if now - last[0] >= 5 or done == total:
             last[0] = now
             print(
-                f"{done / 1e9:.2f} of {total / 1e9:.2f} GB ({done / total:.0%})",
-                file=sys.stderr,
+                tqdm.format_meter(done, total, now - started, **units), file=sys.stderr
             )
 
-    print(f"fetching {manifest}", file=sys.stderr)
-    description = fetch(manifest, args.db, progress=progress)
+    try:
+        description = fetch(manifest, args.db, progress=progress)
+    finally:
+        bar.close()
     print(
         f"fetched the index of {description['created']} to {args.db}", file=sys.stderr
     )

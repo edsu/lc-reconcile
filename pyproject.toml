@@ -21,9 +21,11 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
 ]
-# The library and the command line need nothing beyond the standard library;
-# only the web service has dependencies, and they sit behind the extra.
-dependencies = []
+# The library and the command line need only tqdm, for fetch-index's progress
+# bar; the web service's dependencies sit behind the extra.
+dependencies = [
+    "tqdm>=4.70.1",
+]
 
 [project.optional-dependencies]
 server = [
