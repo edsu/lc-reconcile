@@ -143,7 +143,8 @@ def _sync_options(parser: argparse.ArgumentParser) -> None:
         type=int,
         default=MAX_AGE.days,
         metavar="DAYS",
-        help="rebuild rather than sync an index further behind than this "
+        help="refuse to sync an index further behind than this; fetch or "
+        "rebuild it instead "
         f"(default: {MAX_AGE.days})",
     )
     parser.add_argument(

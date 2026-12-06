@@ -194,7 +194,8 @@ def sync(
             if today - cursor > max_age:
                 raise RebuildNeeded(
                     f"{status.name}: last synced to {cursor}, more than "
-                    f"{max_age.days} days ago; rebuild it from a new snapshot"
+                    f"{max_age.days} days ago; run `lc-reconcile fetch-index` "
+                    "and then sync, or rebuild it from a new snapshot"
                 )
             since = cursor - MARGIN
             say(status.name, f"reading the feed back to {since}")
