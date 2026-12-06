@@ -20,12 +20,12 @@ fetched, and a change dated before then is not fetched again.
 
 from __future__ import annotations
 
+import itertools
 import json
 import time
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -138,6 +138,21 @@ def _counted(n: int, noun: str) -> str:
     return f"{n:,} {noun}" + ("" if n == 1 else "s")
 
 
+def _on_page(
+    scheme: str,
+    say_more: Callable[[str, str], None],
+    tally: Callable[[str, str, int, int | None], None],
+) -> Callable[[str], None]:
+    """What :func:`read_feed` tells of each page, passed on as detail and count."""
+    pages = itertools.count(1)
+
+    def on_page(message: str) -> None:
+        say_more(scheme, message)
+        tally(scheme, "feed pages", next(pages), None)
+
+    return on_page
+
+
 def record_url(uri: str) -> str:
     """Where to fetch a record's N-Triples."""
     return "https://" + uri.removeprefix("http://") + ".nt"
@@ -153,6 +168,7 @@ def sync(
     time_limit: timedelta | None = None,
     progress: Callable[[str, str], None] | None = None,
     detail: Callable[[str, str], None] | None = None,
+    count: Callable[[str, str, int, int | None], None] | None = None,
     clock: Callable[[], float] = time.monotonic,
 ) -> list[SyncResult]:
     """Apply the changes LC has published since the index was last synced.
@@ -166,7 +182,9 @@ def sync(
 
     ``progress`` is told when each scheme starts and after each day's
     changes; ``detail``, if given, is also told each feed page read and each
-    record applied.
+    record applied. ``count``, if given, is told how far each scheme has got,
+    as ``(scheme, stage, done, total)``: ``"feed pages"`` read, whose total
+    isn't known, then ``"records"`` fetched of the total to fetch.
     """
     deadline = clock() + time_limit.total_seconds() if time_limit else None
     client = client or Client()
@@ -178,6 +196,7 @@ def sync(
     wanted = set(schemes) if schemes is not None else None
     say = progress or (lambda scheme, message: None)
     say_more = detail or (lambda scheme, message: None)
+    tally = count or (lambda scheme, stage, done, total: None)
     results = []
     writer = Writer(path)
     try:
@@ -200,7 +219,7 @@ def sync(
             since = cursor - MARGIN
             say(status.name, f"reading the feed back to {since}")
             changes, pages = read_feed(
-                client, status.name, since, partial(say_more, status.name)
+                client, status.name, since, _on_page(status.name, say_more, tally)
             )
             prefix = f"{ID_LOC}/authorities/{status.name}/"
             ordered = []
@@ -227,6 +246,8 @@ def sync(
                 )
 
             updated = deleted = 0
+            if ordered:
+                tally(status.name, "records", 0, len(ordered))
             for i, (uri, when) in enumerate(ordered):
                 if deadline is not None and clock() >= deadline:
                     say(status.name, f"stopped at the time limit, synced to {cursor}")
@@ -257,6 +278,7 @@ def sync(
                     writer.upsert(record, fetched=fetched)
                     updated += 1
                     say_more(status.name, f"updated {uri} ({when})")
+                tally(status.name, "records", i + 1, len(ordered))
                 last_of_day = i + 1 == len(ordered) or ordered[i + 1][1] != when
                 if last_of_day:
                     cursor = max(cursor, min(when, today))

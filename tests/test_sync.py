@@ -371,6 +371,27 @@ def test_cli_says_what_is_up_to_date(index_copy, monkeypatch, capsys, fixed_now)
     )
 
 
+def test_count(index_copy):
+    counts = []
+    sync(
+        index_copy,
+        ["names"],
+        client=FakeLC(_feed()),
+        today=TODAY,
+        count=lambda *args: counts.append(args),
+    )
+    assert counts == [
+        ("names", "feed pages", 1, None),
+        ("names", "feed pages", 2, None),
+        ("names", "feed pages", 3, None),
+        ("names", "records", 0, 4),
+        ("names", "records", 1, 4),
+        ("names", "records", 2, 4),
+        ("names", "records", 3, 4),
+        ("names", "records", 4, 4),
+    ]
+
+
 def test_time_limit(index_copy):
     # A clock that moves on a second each time it's read.
     ticks = iter(range(1000))

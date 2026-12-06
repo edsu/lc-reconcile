@@ -250,21 +250,59 @@ def _match(args: argparse.Namespace) -> int:
     return 0
 
 
-def _sync(args: argparse.Namespace) -> int:
+#: How sync shows each stage. A feed's length isn't known until it's read;
+#: the records to fetch are, and arrive at the rate --delay sets.
+_BAR_FORMATS = {
+    "feed pages": "{desc}: reading the feed, page {n_fmt} [{elapsed}]",
+    "records": "{desc}: {percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt} records "
+    "[{elapsed}<{remaining}]",
+}
+
+
+def _sync(args: argparse.Namespace, *, bars: bool = True) -> int:
+    """Sync the index, with progress bars on a terminal unless ``bars`` is off."""
     Index(args.db).close()  # says clearly if there is no index
+    # The bar showing, and the scheme and stage it's for.
+    showing: list[tuple[tqdm, tuple[str, str]]] = []
 
     def progress(scheme: str, message: str) -> None:
-        print(f"{scheme}: {message}", file=sys.stderr)
+        # Written above the bar, if there's one.
+        tqdm.write(f"{scheme}: {message}", file=sys.stderr)
 
-    results = sync(
-        args.db,
-        args.scheme,
-        client=Client(delay=args.delay),
-        max_age=timedelta(days=args.max_age),
-        time_limit=timedelta(minutes=args.max_minutes) if args.max_minutes else None,
-        progress=progress,
-        detail=progress if args.verbose else None,
-    )
+    def count(scheme: str, stage: str, done: int, total: int | None) -> None:
+        if not showing or showing[0][1] != (scheme, stage):
+            close()
+            # Gone once done: the lines it leaves above say how it went.
+            bar = tqdm(
+                desc=scheme,
+                total=total,
+                bar_format=_BAR_FORMATS[stage],
+                leave=False,
+                file=sys.stderr,
+            )
+            showing.append((bar, (scheme, stage)))
+        bar = showing[0][0]
+        bar.update(done - bar.n)
+
+    def close() -> None:
+        while showing:
+            showing.pop()[0].close()
+
+    try:
+        results = sync(
+            args.db,
+            args.scheme,
+            client=Client(delay=args.delay),
+            max_age=timedelta(days=args.max_age),
+            time_limit=(
+                timedelta(minutes=args.max_minutes) if args.max_minutes else None
+            ),
+            progress=progress,
+            detail=progress if args.verbose else None,
+            count=count if bars and sys.stderr.isatty() else None,
+        )
+    finally:
+        close()
     for result in results:
         print(
             f"{result.scheme}: {result.updated:,} updated, {result.deleted:,} "
@@ -316,7 +354,8 @@ def _sync_forever(args: argparse.Namespace) -> None:
     """Sync now, then every --sync-every hours, while the service runs."""
     while True:
         try:
-            _sync(args)
+            # No bars: the service's own log lines would break into them.
+            _sync(args, bars=False)
         except (IndexUnavailable, SyncError, FetchError, OSError) as error:
             # Keep serving what the index has; the next sync may do better.
             print(f"lc-reconcile: sync failed: {error}", file=sys.stderr)
