@@ -1,5 +1,7 @@
 # lc-reconcile
 
+[![CI](https://github.com/edsu/lc-reconcile/actions/workflows/test.yml/badge.svg)](https://github.com/edsu/lc-reconcile/actions/workflows/test.yml)
+
 Reconcile name, subject and genre/form headings against a local index of
 [id.loc.gov](https://id.loc.gov) authorities.
 
