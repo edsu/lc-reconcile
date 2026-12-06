@@ -1,6 +1,6 @@
 [project]
 name = "lc-reconcile"
-version = "0.1.0"
+version = "0.1.1"
 description = "Reconcile headings against a local, self-updating index of id.loc.gov authorities"
 readme = "README.md"
 requires-python = ">=3.12"
