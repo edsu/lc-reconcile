@@ -16,6 +16,25 @@ matching a heading doesn't send a request to id.loc.gov.
 
 This is early work.
 
+## Installing
+
+lc-reconcile needs Python 3.12 or later. It isn't on PyPI yet, so install
+it from GitHub, with [uv](https://docs.astral.sh/uv/):
+
+```
+uv tool install 'lc-reconcile[server] @ git+https://github.com/edsu/lc-reconcile'
+```
+
+or with pip:
+
+```
+pip install 'lc-reconcile[server] @ git+https://github.com/edsu/lc-reconcile'
+```
+
+Leave out `[server]` if you only want the command line and the Python
+library, not the reconciliation service. Or run it all
+[in Docker](#in-docker).
+
 ## Getting started
 
 ```
@@ -74,7 +93,7 @@ lc-reconcile match --marc-key '7001 $aVerne, Jules,$d1828-1905,$eauthor.'
 ## The reconciliation service
 
 ```
-uvx --from 'lc-reconcile[server]' lc-reconcile serve
+lc-reconcile serve
 lc-reconcile serve --port 8000 --sync-every 24
 ```
 
