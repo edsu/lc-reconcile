@@ -322,8 +322,8 @@ def _serve(args: argparse.Namespace) -> int:
         from lc_reconcile.api import DB_ENV, create_app
     except ImportError:
         print(
-            "lc-reconcile: serve needs the server extra: "
-            "pip install 'lc-reconcile[server]'",
+            "lc-reconcile: serve needs the server extra: install "
+            "'lc-reconcile[server] @ git+https://github.com/edsu/lc-reconcile'",
             file=sys.stderr,
         )
         return 1
