@@ -323,7 +323,7 @@ def _serve(args: argparse.Namespace) -> int:
     except ImportError:
         print(
             "lc-reconcile: serve needs the server extra: install "
-            "'lc-reconcile[server] @ git+https://github.com/edsu/lc-reconcile'",
+            "'lc-reconcile[server]'",
             file=sys.stderr,
         )
         return 1

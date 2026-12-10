@@ -18,17 +18,18 @@ This is early work.
 
 ## Installing
 
-lc-reconcile needs Python 3.12 or later. It isn't on PyPI yet, so install
-it from GitHub, with [uv](https://docs.astral.sh/uv/):
+lc-reconcile needs Python 3.12 or later. Install it from
+[PyPI](https://pypi.org/project/lc-reconcile/) with
+[uv](https://docs.astral.sh/uv/):
 
 ```
-uv tool install 'lc-reconcile[server] @ git+https://github.com/edsu/lc-reconcile'
+uv tool install 'lc-reconcile[server]'
 ```
 
 or with pip:
 
 ```
-pip install 'lc-reconcile[server] @ git+https://github.com/edsu/lc-reconcile'
+pip install 'lc-reconcile[server]'
 ```
 
 Leave out `[server]` if you only want the command line and the Python
